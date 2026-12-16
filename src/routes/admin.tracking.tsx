@@ -38,11 +38,15 @@ function TrackingPage() {
           injetados. As configurações antigas foram preservadas no banco para auditoria.
         </p>
       </SectionCard>
-      <SectionCard title="Integração com CRM pendente">
+      <SectionCard title="Integração com CRM ativa">
         <p>
-          Os formulários são recebidos no D1. O envio externo está desativado até receber
-          CRM_INTEGRATION_SPEC.md com plataforma, endpoints reais, autenticação, campos e regras de
-          duplicidade.
+          Cada lead confirmado no banco é enviado pelo servidor ao webhook "Leads SITE" (id 166) do
+          CRM, que inicia o fluxo "Lead do Site → CRM" (id 3955). O resultado do envio fica no lead,
+          em crm_integration (sent ou failed). Contrato completo em CRM_INTEGRATION_SPEC.md.
+        </p>
+        <p className="mt-3">
+          O CRM identifica o contato pelo telefone: quem já tem negociação recebe a mesma de volta, e
+          o fluxo a move para Triagem → Novo Lead.
         </p>
         <p className="mt-3">
           qualify_lead e close_convert_lead dependem de eventos autenticados do CRM. O score local

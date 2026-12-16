@@ -86,15 +86,33 @@ export async function sendLeadToCRM({
     conversion_page,
   };
 
+  const attempted_at = new Date().toISOString();
   try {
     const res = await fetch(CRM_WEBHOOK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) console.error("[crm] webhook respondeu", res.status);
+    if (!res.ok) {
+      console.error("[crm] webhook respondeu", res.status);
+      return { status: "failed", http_status: res.status, attempted_at } as CrmResult;
+    }
+    return { status: "sent", http_status: res.status, attempted_at } as CrmResult;
   } catch (err) {
     // nunca derruba o envio do formulário por causa do CRM
     console.error("[crm] falha ao enviar lead", err);
+    return {
+      status: "failed",
+      attempted_at,
+      error: err instanceof Error ? err.message.slice(0, 200) : "falha de rede",
+    } as CrmResult;
   }
 }
+
+/** Resultado do envio ao CRM, gravado no lead em `crm_integration`. */
+export type CrmResult = {
+  status: "sent" | "failed";
+  http_status?: number;
+  attempted_at: string;
+  error?: string;
+};

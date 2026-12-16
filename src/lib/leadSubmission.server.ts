@@ -125,7 +125,7 @@ export async function receiveLead(input: unknown, caller: KvCaller): Promise<KvR
         landing_ts: attribution?.first.captured_at ?? null,
       },
     },
-    crm_integration: { status: "pending_spec" },
+    crm_integration: { status: "queued" },
     ...(req.form === "pre-qualificacao"
       ? {
           result: qualifyVisas((value as { answers: PreQualAnswers }).answers),
@@ -164,8 +164,17 @@ export async function receiveLead(input: unknown, caller: KvCaller): Promise<KvR
   if (inserted.meta.changes > 0) {
     const { sendLeadToCRM } = await import("./crm.server");
     waitUntil(
-      sendLeadToCRM({ lead: record, attribution, conversion_page: record.conversion_page, id: req.id }),
+      sendLeadToCRM({ lead: record, attribution, conversion_page: record.conversion_page, id: req.id })
+        // Grava no lead o resultado do envio (sent/failed) para auditoria no banco.
+        .then((result) =>
+          env.DB.prepare(
+            "UPDATE kv_records SET data = json_set(data, '$.crm_integration', json(?1)) WHERE table_name = ?2 AND record_id = ?3",
+          )
+            .bind(JSON.stringify(result), req.table, req.id)
+            .run(),
+        )
+        .catch((err) => console.error("[crm] falha ao registrar status do envio", err)),
     );
   }
-  return { status: 200, data: { accepted: true, receipt: req.id, crm_status: "pending_spec" } };
+  return { status: 200, data: { accepted: true, receipt: req.id, crm_status: "queued" } };
 }

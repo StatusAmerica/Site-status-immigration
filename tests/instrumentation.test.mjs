@@ -208,7 +208,7 @@ test("server validates contact/consent, rejects generic writes and strips inject
   const record = JSON.parse(sqlite.prepare("SELECT data FROM kv_records").get().data);
   assert.equal(record.crm_id, undefined);
   assert.equal(record.status, "novo");
-  assert.equal(record.crm_integration.status, "pending_spec");
+  assert.equal(record.crm_integration.status, "queued");
   assert.equal(record.conversion_page, "/contato");
 });
 test("same receipt retries are idempotent; changed payload/owner rejected", async () => {
